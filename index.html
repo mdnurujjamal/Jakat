@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>ক্যালকুলেটর ও যাকাত হিসাব</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+
+      :root {
+        --bg: #eef7f1;
+        --surface: #ffffff;
+        --surface-2: #f2f8f4;
+        --ink: #14261c;
+        --ink-soft: #47604f;
+        --line: #cfe3d6;
+        --brand: #0e7a4a;
+        --brand-strong: #0a5f39;
+        --brand-soft: #dff2e6;
+        --gold: #b8860b;
+        --gold-soft: #fdf3d7;
+        --danger: #c0392b;
+        --key: #ffffff;
+        --key-ink: #14261c;
+        --key-op: #dff2e6;
+        --key-op-ink: #0a5f39;
+        --shadow: 0 10px 30px rgba(10, 60, 35, .12);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d1712;
+          --surface: #16241c;
+          --surface-2: #1b2d23;
+          --ink: #eef7f1;
+          --ink-soft: #a7c3b2;
+          --line: #2c4636;
+          --brand: #2fbf71;
+          --brand-strong: #57d68f;
+          --brand-soft: #1d3a2a;
+          --gold: #e3b83c;
+          --gold-soft: #3a3115;
+          --danger: #ff8a7a;
+          --key: #1e3328;
+          --key-ink: #eef7f1;
+          --key-op: #274435;
+          --key-op-ink: #8fe3b4;
+          --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Hind Siliguri", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
+
+      h1 { font-size: 1.55rem; line-height: 1.25; margin: 4px 0 4px; font-weight: 700; }
+      .sub { color: var(--ink-soft); margin: 0 0 18px; font-size: 1rem; }
+
+      /* Tabs */
+      .tabs {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 14px; padding: 6px; margin-bottom: 18px;
+        box-shadow: var(--shadow);
+      }
+      .tab {
+        border: 0; border-radius: 10px; padding: 12px 8px;
+        font: inherit; font-size: 1.05rem; font-weight: 600;
+        background: transparent; color: var(--ink-soft); cursor: pointer;
+        min-height: 48px;
+      }
+      .tab[aria-selected="true"] { background: var(--brand); color: #fff; }
+      @media (prefers-color-scheme: dark) {
+        .tab[aria-selected="true"] { color: #0d1712; }
+      }
+
+      .panel { display: none; }
+      .panel.active { display: block; }
+
+      .card {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 18px; box-shadow: var(--shadow); padding: 18px;
+      }
+
+      /* ---------- Basic calculator ---------- */
+      .display {
+        background: var(--surface-2); border: 1px solid var(--line);
+        border-radius: 14px; padding: 16px; margin-bottom: 14px;
+        min-height: 108px; display: flex; flex-direction: column;
+        justify-content: flex-end; align-items: flex-end; overflow: hidden;
+      }
+      .expr { color: var(--ink-soft); font-size: 1.05rem; min-height: 1.5em; word-break: break-all; text-align: right; }
+      .value { font-size: 2.5rem; font-weight: 700; line-height: 1.15; word-break: break-all; text-align: right; }
+      .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+      .key {
+        border: 1px solid var(--line); border-radius: 14px;
+        background: var(--key); color: var(--key-ink);
+        font: inherit; font-size: 1.45rem; font-weight: 600;
+        min-height: 62px; cursor: pointer; user-select: none;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .key:active { transform: scale(.96); }
+      .key.op { background: var(--key-op); color: var(--key-op-ink); }
+      .key.clear { color: var(--danger); }
+      .key.eq { background: var(--brand); color: #fff; border-color: var(--brand); }
+      @media (prefers-color-scheme: dark) { .key.eq { color: #0d1712; } }
+      .key.wide { grid-column: span 2; }
+
+      /* ---------- Zakat form ---------- */
+      .zakat-intro { margin: 0 0 14px; color: var(--ink-soft); font-size: .98rem; line-height: 1.55; }
+      fieldset { border: 0; margin: 0 0 6px; padding: 0; }
+      legend, .group-title {
+        font-weight: 700; font-size: 1.08rem; margin: 14px 0 8px; padding: 0;
+      }
+      .group-title:first-child { margin-top: 0; }
+      .field { margin-bottom: 12px; }
+      .field label { display: block; font-size: .98rem; margin-bottom: 5px; color: var(--ink); }
+      .field .hint { color: var(--ink-soft); font-size: .85rem; }
+      .money {
+        display: flex; align-items: stretch; border: 1px solid var(--line);
+        border-radius: 12px; overflow: hidden; background: var(--surface);
+      }
+      .money .tk {
+        display: flex; align-items: center; padding: 0 12px;
+        background: var(--surface-2); color: var(--ink-soft);
+        font-weight: 600; border-right: 1px solid var(--line);
+      }
+      .money input {
+        flex: 1; border: 0; outline: none; font: inherit; font-size: 1.1rem;
+        padding: 12px; background: transparent; color: var(--ink);
+        min-height: 48px; width: 100%;
+      }
+      .nisab-box {
+        background: var(--gold-soft); border: 1px solid var(--line);
+        border-radius: 14px; padding: 14px; margin: 16px 0;
+      }
+      .nisab-box .group-title { margin-top: 0; }
+      .radio-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+      .radio-pill {
+        display: inline-flex; align-items: center; gap: 8px;
+        border: 1px solid var(--line); border-radius: 999px;
+        padding: 10px 14px; cursor: pointer; background: var(--surface);
+        font-size: .98rem; min-height: 44px;
+      }
+      .radio-pill input { accent-color: var(--brand); width: 18px; height: 18px; margin: 0; }
+      .nisab-note { font-size: .9rem; color: var(--ink-soft); margin: 8px 0 0; line-height: 1.5; }
+      .nisab-amount { font-weight: 700; color: var(--gold); }
+
+      .calc-btn {
+        width: 100%; border: 0; border-radius: 14px; cursor: pointer;
+        background: var(--brand); color: #fff; font: inherit;
+        font-size: 1.2rem; font-weight: 700; padding: 15px; min-height: 56px;
+        margin-top: 8px;
+      }
+      @media (prefers-color-scheme: dark) { .calc-btn { color: #0d1712; } }
+      .reset-btn {
+        width: 100%; border: 1px solid var(--line); border-radius: 14px; cursor: pointer;
+        background: transparent; color: var(--ink-soft); font: inherit;
+        font-size: 1rem; font-weight: 600; padding: 12px; min-height: 48px; margin-top: 10px;
+      }
+
+      .result { display: none; margin-top: 18px; }
+      .result.show { display: block; }
+      .result-rows { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+      .rrow {
+        display: flex; justify-content: space-between; gap: 12px;
+        padding: 12px 14px; background: var(--surface); font-size: 1rem;
+      }
+      .rrow:nth-child(even) { background: var(--surface-2); }
+      .rrow .amt { font-weight: 600; white-space: nowrap; }
+      .verdict {
+        margin-top: 14px; border-radius: 14px; padding: 16px; line-height: 1.55;
+        font-size: 1.02rem;
+      }
+      .verdict.yes { background: var(--brand-soft); }
+      .verdict.no { background: var(--surface-2); border: 1px solid var(--line); }
+      .verdict .big { font-size: 1.7rem; font-weight: 700; display: block; margin-top: 4px; }
+      .verdict.yes .big { color: var(--brand-strong); }
+      .foot-note { color: var(--ink-soft); font-size: .88rem; line-height: 1.55; margin-top: 16px; }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <h1>ক্যালকুলেটর</h1>
+      <p class="sub">সাধারণ হিসাব আর যাকাতের হিসাব — দুটোই এক জায়গায়।</p>
+
+      <div class="tabs" role="tablist" aria-label="ক্যালকুলেটরের ধরন">
+        <button class="tab" role="tab" id="tab-calc" aria-selected="true" aria-controls="panel-calc">সাধারণ ক্যালকুলেটর</button>
+        <button class="tab" role="tab" id="tab-zakat" aria-selected="false" aria-controls="panel-zakat">যাকাত ক্যালকুলেটর</button>
+      </div>
+
+      <!-- ===== সাধারণ ক্যালকুলেটর ===== -->
+      <section class="panel active" id="panel-calc" role="tabpanel" aria-labelledby="tab-calc">
+        <div class="card">
+          <div class="display" aria-live="polite">
+            <div class="expr" id="expr"></div>
+            <div class="value" id="value">০</div>
+          </div>
+          <div class="keys" id="keys">
+            <button class="key clear" data-k="C">C</button>
+            <button class="key op" data-k="back" aria-label="মুছুন">⌫</button>
+            <button class="key op" data-k="%">%</button>
+            <button class="key op" data-k="÷">÷</button>
+
+            <button class="key" data-k="7">৭</button>
+            <button class="key" data-k="8">৮</button>
+            <button class="key" data-k="9">৯</button>
+            <button class="key op" data-k="×">×</button>
+
+            <button class="key" data-k="4">৪</button>
+            <button class="key" data-k="5">৫</button>
+            <button class="key" data-k="6">৬</button>
+            <button class="key op" data-k="-">−</button>
+
+            <button class="key" data-k="1">১</button>
+            <button class="key" data-k="2">২</button>
+            <button class="key" data-k="3">৩</button>
+            <button class="key op" data-k="+">+</button>
+
+            <button class="key" data-k="neg" aria-label="যোগ-বিয়োগ চিহ্ন বদলান">+/−</button>
+            <button class="key" data-k="0">০</button>
+            <button class="key" data-k=".">.</button>
+            <button class="key eq" data-k="=">=</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== যাকাত ক্যালকুলেটর ===== -->
+      <section class="panel" id="panel-zakat" role="tabpanel" aria-labelledby="tab-zakat">
+        <div class="card">
+          <p class="zakat-intro">
+            আপনার সম্পদের ঘরগুলোতে টাকার পরিমাণ লিখুন। যেই সম্পদ নেই, সেই ঘর ফাঁকা রাখলেই হবে।
+            তারপর নিচের বোতাম চাপলেই যাকাতের হিসাব বেরিয়ে আসবে।
+          </p>
+
+          <form id="zakat-form" novalidate>
+            <p class="group-title">আপনার সম্পদ</p>
+
+            <div class="field">
+              <label for="z-cash">নগদ টাকা <span class="hint">(হাতে ও ঘরে থাকা টাকা)</span></label>
+              <div class="money"><span class="tk">৳</span><input id="z-cash" type="number" inputmode="decimal" min="0" placeholder="০" /></div>
+            </div>
+            <div class="field">
+              <label for="z-bank">ব্যাংকে জমা টাকা</label>
+              <div class="money"><span class="tk">৳</span><input id="z-bank" type="number" inputmode="decimal" min="0" placeholder="০" /></div>
+            </div>
+            <div class="field">
+              <label for="z-gold">স্বর্ণের বর্তমান বাজারমূল্য <span class="hint">(আপনার কাছে থাকা সব স্বর্ণের মোট দাম)</span></label>
+              <div class="money"><span class="tk">৳</span><input id="z-gold" type="number" inputmode="decimal" min="0" placeholder="০" /></div>
+            </div>
+            <div class="field">
+              <label for="z-silver">রৌপ্যের বর্তমান বাজারমূল্য <span class="hint">(আপনার কাছে থাকা সব রৌপ্যের মোট দাম)</span></label>
+              <div class="money"><span class="tk">৳</span><input id="z-silver" type="number" inputmode="decimal" min="0" placeholder="০" /></div>
+            </div>
+            <div class="field">
+              <label for="z-business">ব্যবসার মালামাল ও বিনিয়োগ <span class="hint">(বিক্রির জন্য রাখা পণ্যের বর্তমান মূল্য)</span></label>
+              <div class="money"><span class="tk">৳</span><input id="z-business" type="number" inputmode="decimal" min="0" placeholder="০" /></div>
+            </div>
+            <div class="field">
+              <label for="z-receivable">অন্যের কাছে পাওনা টাকা <span class="hint">(যা ফেরত পাওয়ার আশা আছে)</span></label>
+              <div class="money"><span class="tk">৳</span><input id="z-receivable" type="number" inputmode="decimal" min="0" placeholder="০" /></div>
+            </div>
+            <div class="field">
+              <label for="z-other">অন্যান্য সম্পদ <span class="hint">(যাকাতযোগ্য অন্য কিছু থাকলে তার মূল্য)</span></label>
+              <div class="money"><span class="tk">৳</span><input id="z-other" type="number" inputmode="decimal" min="0" placeholder="০" /></div>
+            </div>
+
+            <p class="group-title">বাদ যাবে</p>
+            <div class="field">
+              <label for="z-debt">ঋণ ও দেনা <span class="hint">(যা আপনাকে শোধ করতে হবে)</span></label>
+              <div class="money"><span class="tk">৳</span><input id="z-debt" type="number" inputmode="decimal" min="0" placeholder="০" /></div>
+            </div>
+
+            <div class="nisab-box">
+              <p class="group-title">নিসাব — যাকাত ফরজ হওয়ার সর্বনিম্ন সীমা</p>
+              <div class="radio-row" role="radiogroup" aria-label="নিসাবের ধরন">
+                <label class="radio-pill"><input type="radio" name="nisab-type" value="silver" checked /> রৌপ্যের নিসাব</label>
+                <label class="radio-pill"><input type="radio" name="nisab-type" value="gold" /> স্বর্ণের নিসাব</label>
+              </div>
+              <div class="field" style="margin-bottom:0">
+                <label for="z-metal-price" id="metal-label">প্রতি ভরি রৌপ্যের বর্তমান দাম</label>
+                <div class="money"><span class="tk">৳</span><input id="z-metal-price" type="number" inputmode="decimal" min="0" placeholder="আজকের বাজারদর লিখুন" /></div>
+              </div>
+              <p class="nisab-note" id="nisab-note"></p>
+            </div>
+
+            <button type="submit" class="calc-btn">যাকাত হিসাব করুন</button>
+            <button type="button" class="reset-btn" id="zakat-reset">সব মুছে আবার শুরু করুন</button>
+          </form>
+
+          <div class="result" id="zakat-result" aria-live="polite">
+            <div class="result-rows">
+              <div class="rrow"><span>মোট সম্পদ</span><span class="amt" id="r-total">৳০</span></div>
+              <div class="rrow"><span>বাদ: ঋণ ও দেনা</span><span class="amt" id="r-debt">৳০</span></div>
+              <div class="rrow"><span>যাকাতযোগ্য সম্পদ</span><span class="amt" id="r-net">৳০</span></div>
+              <div class="rrow"><span>নিসাবের পরিমাণ</span><span class="amt" id="r-nisab">৳০</span></div>
+            </div>
+            <div class="verdict" id="r-verdict"></div>
+          </div>
+
+          <p class="foot-note">
+            নিয়ম: যাকাতযোগ্য সম্পদ নিসাবের সমান বা বেশি হলে এবং সেই সম্পদ এক বছর
+            (চন্দ্রবর্ষ) নিজের কাছে থাকলে, মোট যাকাতযোগ্য সম্পদের শতকরা ২.৫ ভাগ
+            (প্রতি ১০০ টাকায় ২ টাকা ৫০ পয়সা) যাকাত দিতে হয়। স্বর্ণের নিসাব সাড়ে সাত
+            ভরি (প্রায় ৮৭.৫ গ্রাম) আর রৌপ্যের নিসাব সাড়ে বায়ান্ন ভরি (প্রায় ৬১২ গ্রাম)।
+            এটি একটি সাধারণ হিসাবের সাহায্য মাত্র — বিশেষ কোনো অবস্থায় নিশ্চিত হতে
+            আলেমের পরামর্শ নিন।
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* ---------- সংখ্যা বাংলায় দেখানো ---------- */
+        var BN = ["০","১","২","৩","৪","৫","৬","৭","৮","৯"];
+        function toBn(str) {
+          return String(str).replace(/[0-9]/g, function (d) { return BN[+d]; });
+        }
+        function fmtNum(n) {
+          if (!isFinite(n)) return "ত্রুটি";
+          var rounded = Math.round(n * 1e10) / 1e10;
+          var s = String(rounded);
+          if (s.indexOf("e") !== -1 || s.indexOf("E") !== -1) {
+            s = rounded.toFixed(10).replace(/\.?0+$/, "");
+          }
+          var parts = s.split(".");
+          var intPart = parts[0];
+          var neg = "";
+          if (intPart.charAt(0) === "-") { neg = "−"; intPart = intPart.slice(1); }
+          // লাখ পদ্ধতিতে কমা: শেষ ৩ ঘর, তারপর প্রতি ২ ঘর
+          var grouped;
+          if (intPart.length <= 3) {
+            grouped = intPart;
+          } else {
+            var last3 = intPart.slice(-3);
+            var rest = intPart.slice(0, -3);
+            var chunks = [];
+            while (rest.length > 2) { chunks.unshift(rest.slice(-2)); rest = rest.slice(0, -2); }
+            if (rest) chunks.unshift(rest);
+            grouped = chunks.join(",") + "," + last3;
+          }
+          return toBn(neg + grouped + (parts[1] ? "." + parts[1] : ""));
+        }
+        function fmtTk(n) {
+          var rounded = Math.round(n * 100) / 100;
+          return "৳" + fmtNum(rounded);
+        }
+
+        /* ---------- ট্যাব ---------- */
+        var tabCalc = document.getElementById("tab-calc");
+        var tabZakat = document.getElementById("tab-zakat");
+        var panelCalc = document.getElementById("panel-calc");
+        var panelZakat = document.getElementById("panel-zakat");
+        function selectTab(which) {
+          var isCalc = which === "calc";
+          tabCalc.setAttribute("aria-selected", isCalc ? "true" : "false");
+          tabZakat.setAttribute("aria-selected", isCalc ? "false" : "true");
+          panelCalc.classList.toggle("active", isCalc);
+          panelZakat.classList.toggle("active", !isCalc);
+        }
+        tabCalc.addEventListener("click", function () { selectTab("calc"); });
+        tabZakat.addEventListener("click", function () { selectTab("zakat"); });
+
+        /* ---------- সাধারণ ক্যালকুলেটর ---------- */
+        var display = document.getElementById("value");
+        var exprEl = document.getElementById("expr");
+        var current = "0";      // এখনকার সংখ্যা (স্ট্রিং)
+        var stored = null;      // আগের সংখ্যা
+        var op = null;          // অপেক্ষমাণ অপারেটর
+        var fresh = true;       // পরের সংখ্যা চাপলে নতুন সংখ্যা শুরু হবে
+        var lastExpr = "";
+
+        function render() {
+          display.textContent = fmtNum(parseFloat(current)) === "NaN" ? toBn(current) : shownCurrent();
+          exprEl.textContent = lastExpr;
+        }
+        function shownCurrent() {
+          // টাইপ করার সময় যেভাবে লিখছে সেভাবেই দেখাও (দশমিকের শেষের শূন্যসহ)
+          var neg = current.charAt(0) === "-";
+          var body = neg ? current.slice(1) : current;
+          var parts = body.split(".");
+          var intN = parseFloat(parts[0] || "0");
+          var intStr = isNaN(intN) ? parts[0] : String(intN);
+          // লাখ গ্রুপিং
+          var grouped;
+          if (intStr.length <= 3) grouped = intStr;
+          else {
+            var last3 = intStr.slice(-3), rest = intStr.slice(0, -3), chunks = [];
+            while (rest.length > 2) { chunks.unshift(rest.slice(-2)); rest = rest.slice(0, -2); }
+            if (rest) chunks.unshift(rest);
+            grouped = chunks.join(",") + "," + last3;
+          }
+          var out = (neg ? "−" : "") + grouped;
+          if (parts.length > 1) out += "." + parts[1];
+          return toBn(out);
+        }
+        function compute(a, b, o) {
+          switch (o) {
+            case "+": return a + b;
+            case "-": return a - b;
+            case "×": return a * b;
+            case "÷": return b === 0 ? NaN : a / b;
+          }
+          return b;
+        }
+        function opSymbol(o) { return o === "-" ? "−" : o; }
+
+        function press(k) {
+          if (/^[0-9]$/.test(k)) {
+            if (fresh || current === "0") { current = k; fresh = false; }
+            else if (current.replace(/[-.]/g, "").length < 15) current += k;
+            lastExpr = pendingExpr();
+          } else if (k === ".") {
+            if (fresh) { current = "0."; fresh = false; }
+            else if (current.indexOf(".") === -1) current += ".";
+            lastExpr = pendingExpr();
+          } else if (k === "C") {
+            current = "0"; stored = null; op = null; fresh = true; lastExpr = "";
+          } else if (k === "back") {
+            if (!fresh) {
+              current = current.length > 1 ? current.slice(0, -1) : "0";
+              if (current === "-" || current === "") current = "0";
+              lastExpr = pendingExpr();
+            }
+          } else if (k === "neg") {
+            if (current !== "0") {
+              current = current.charAt(0) === "-" ? current.slice(1) : "-" + current;
+            }
+            lastExpr = pendingExpr();
+          } else if (k === "%") {
+            var v = parseFloat(current);
+            if (!isNaN(v)) { current = String(v / 100); fresh = false; }
+            lastExpr = pendingExpr();
+          } else if (k === "+" || k === "-" || k === "×" || k === "÷") {
+            var val = parseFloat(current);
+            if (op !== null && stored !== null && !fresh) {
+              var res = compute(stored, val, op);
+              stored = isNaN(res) ? null : res;
+              current = isNaN(res) ? "0" : String(res);
+              if (isNaN(res)) { lastExpr = "শূন্য দিয়ে ভাগ করা যায় না"; op = null; fresh = true; render(); return; }
+            } else {
+              stored = val;
+            }
+            op = k; fresh = true;
+            lastExpr = fmtNum(stored) + " " + opSymbol(op);
+          } else if (k === "=") {
+            if (op !== null && stored !== null) {
+              var b = parseFloat(current);
+              var r = compute(stored, b, op);
+              lastExpr = fmtNum(stored) + " " + opSymbol(op) + " " + fmtNum(b) + " =";
+              if (isNaN(r)) { lastExpr = "শূন্য দিয়ে ভাগ করা যায় না"; current = "0"; }
+              else current = String(r);
+              stored = null; op = null; fresh = true;
+            }
+          }
+          render();
+        }
+        function pendingExpr() {
+          if (op !== null && stored !== null) return fmtNum(stored) + " " + opSymbol(op);
+          return "";
+        }
+
+        document.getElementById("keys").addEventListener("click", function (e) {
+          var btn = e.target.closest("button[data-k]");
+          if (btn) press(btn.getAttribute("data-k"));
+        });
+        document.addEventListener("keydown", function (e) {
+          if (!panelCalc.classList.contains("active")) return;
+          if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+          var map = { "*": "×", "/": "÷", "Enter": "=", "=": "=", "Escape": "C", "Backspace": "back" };
+          if (/^[0-9.+\-%]$/.test(e.key)) { press(e.key); e.preventDefault(); }
+          else if (map[e.key]) { press(map[e.key]); e.preventDefault(); }
+        });
+        render();
+
+        /* ---------- যাকাত ক্যালকুলেটর ---------- */
+        var NISAB = {
+          silver: { bhori: 52.5, label: "রৌপ্য", note: "রৌপ্যের নিসাব সাড়ে বায়ান্ন ভরি (প্রায় ৬১২ গ্রাম)।" },
+          gold:   { bhori: 7.5,  label: "স্বর্ণ", note: "স্বর্ণের নিসাব সাড়ে সাত ভরি (প্রায় ৮৭.৫ গ্রাম)।" }
+        };
+        function num(id) {
+          var v = parseFloat(document.getElementById(id).value);
+          return isNaN(v) || v < 0 ? 0 : v;
+        }
+        function nisabType() {
+          var r = document.querySelector('input[name="nisab-type"]:checked');
+          return r ? r.value : "silver";
+        }
+        function updateNisabNote() {
+          var t = nisabType();
+          var info = NISAB[t];
+          document.getElementById("metal-label").textContent =
+            "প্রতি ভরি " + info.label + "ের বর্তমান দাম";
+          var price = num("z-metal-price");
+          var note = info.note;
+          if (price > 0) {
+            note += " সেই হিসাবে নিসাব = " + fmtTk(info.bhori * price) + "।";
+          } else {
+            note += " নিসাবের টাকার পরিমাণ জানতে আজকের প্রতি ভরি দামটা লিখুন।";
+          }
+          document.getElementById("nisab-note").textContent = note;
+        }
+        document.querySelectorAll('input[name="nisab-type"]').forEach(function (r) {
+          r.addEventListener("change", updateNisabNote);
+        });
+        document.getElementById("z-metal-price").addEventListener("input", updateNisabNote);
+        updateNisabNote();
+
+        document.getElementById("zakat-form").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var total = num("z-cash") + num("z-bank") + num("z-gold") + num("z-silver") +
+                      num("z-business") + num("z-receivable") + num("z-other");
+          var debt = num("z-debt");
+          var net = total - debt;
+          if (net < 0) net = 0;
+          var t = nisabType();
+          var price = num("z-metal-price");
+          var nisab = price > 0 ? NISAB[t].bhori * price : null;
+
+          document.getElementById("r-total").textContent = fmtTk(total);
+          document.getElementById("r-debt").textContent = fmtTk(debt);
+          document.getElementById("r-net").textContent = fmtTk(net);
+          document.getElementById("r-nisab").textContent = nisab === null ? "—" : fmtTk(nisab);
+
+          var verdict = document.getElementById("r-verdict");
+          if (nisab === null) {
+            verdict.className = "verdict no";
+            verdict.innerHTML = "নিসাবের হিসাবের জন্য প্রতি ভরি " +
+              (t === "gold" ? "স্বর্ণের" : "রৌপ্যের") +
+              " আজকের দামটা লিখতে হবে। দাম লিখে আবার “যাকাত হিসাব করুন” চাপুন।";
+          } else if (net >= nisab && net > 0) {
+            var zakat = net * 0.025;
+            verdict.className = "verdict yes";
+            verdict.innerHTML = "আলহামদুলিল্লাহ, আপনার সম্পদ নিসাবের বেশি — আপনার উপর যাকাত ফরজ।" +
+              "<span class='big'>আপনার যাকাত: " + fmtTk(zakat) + "</span>" +
+              "যাকাতযোগ্য সম্পদ " + fmtTk(net) + "-এর শতকরা ২.৫ ভাগ।";
+          } else {
+            verdict.className = "verdict no";
+            verdict.innerHTML = "আপনার যাকাতযোগ্য সম্পদ (" + fmtTk(net) + ") নিসাবের (" +
+              fmtTk(nisab) + ") চেয়ে কম, তাই এই সম্পদের উপর যাকাত ফরজ নয়।";
+          }
+          var result = document.getElementById("zakat-result");
+          result.classList.add("show");
+          result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+
+        document.getElementById("zakat-reset").addEventListener("click", function () {
+          document.getElementById("zakat-form").reset();
+          document.querySelector('input[name="nisab-type"][value="silver"]').checked = true;
+          document.getElementById("zakat-result").classList.remove("show");
+          updateNisabNote();
+        });
+      })();
+    </script>
+  </body>
+</html>
